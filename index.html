@@ -20,6 +20,21 @@
   #reload{position:fixed;right:calc(150px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:90px;height:60px;border-radius:12px;background:#ffd23f;color:#101a33}
   #hp{position:fixed;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(60%,320px);height:22px;border:2px solid #fff;border-radius:12px;overflow:hidden;background:#0008}
   #hpfill{height:100%;width:100%;background:#4be37a}
+  #hp{height:8px;border-width:1px}
+  #ammo{left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom))}
+  #aimbtn{position:fixed;left:calc(20px + env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom));width:90px;height:90px;border-radius:50%;background:#39e6ff;color:#101a33}
+  #cam{transition:transform .15s}
+  .zoom #cam{transform:scale(1.6)}
+  .zoom #aim{border-color:#ff4d6d;box-shadow:0 0 0 2px #fff}
+  .b{display:inline-block;width:10px;height:28px;border-radius:5px 5px 1px 1px;background:linear-gradient(#e8833a 35%,#ffd23f 35%);border:1px solid #101a33}
+  #reload{display:flex;gap:3px;align-items:center;justify-content:center;background:#26304f;border:2px solid #ffd23f}
+  #reload.busy .b{animation:load .5s backwards}
+  #reload .b:nth-child(2){animation-delay:.35s}
+  #reload .b:nth-child(3){animation-delay:.7s}
+  #reload .b:nth-child(4){animation-delay:1s}
+  @keyframes load{from{transform:translateY(-30px);opacity:0}}
+  #fire .b{transform:rotate(-45deg) scale(1.8)}
+  #shot{position:fixed;left:50%;top:100%;margin-left:-5px;opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
@@ -27,8 +42,10 @@
 <div id="flash"></div>
 <div id="aim"></div>
 <div id="ammo">10</div>
-<button id="fire">Fire</button>
-<button id="reload">Reload</button>
+<button id="fire" aria-label="Fire"><span class="b"></span></button>
+<button id="aimbtn">Aim</button>
+<span id="shot" class="b"></span>
+<button id="reload" aria-label="Reload"><span class="b"></span><span class="b"></span><span class="b"></span><span class="b"></span></button>
 <div id="hp" role="meter" aria-label="Health"><div id="hpfill"></div></div>
 <div id="start">
   <h1>Beam Tag</h1>
@@ -66,6 +83,7 @@ $('fire').onclick = () => {
   ammo--;
   $('ammo').textContent = ammo;
   zap();
+  $('shot').animate([{top:'95%',opacity:1,transform:'scale(2)'},{top:'50%',opacity:1,transform:'scale(.4)'}], 180);
   if (navigator.vibrate) navigator.vibrate(40);
   $('flash').animate([{opacity:0.5},{opacity:0}], 150);
 };
@@ -73,9 +91,12 @@ $('fire').onclick = () => {
 $('reload').onclick = () => {
   if (reloading || ammo === 10) return;
   reloading = true;
+  $('reload').classList.add('busy');
   $('ammo').textContent = 'Reloading';
-  setTimeout(() => { ammo = 10; reloading = false; $('ammo').textContent = ammo; }, 1500);
+  setTimeout(() => { ammo = 10; reloading = false; $('reload').classList.remove('busy'); $('ammo').textContent = ammo; }, 1500);
 };
+
+$('aimbtn').onclick = () => document.body.classList.toggle('zoom');
 </script>
 </body>
 </html>
