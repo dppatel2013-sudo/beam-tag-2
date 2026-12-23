@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beam Tag</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#101a33;color:#fff;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+  video,#flash{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+  #flash{background:#39e6ff;opacity:0;pointer-events:none}
+  #aim{position:fixed;top:50%;left:50%;width:56px;height:56px;margin:-30px;border:2px solid #39e6ff;border-radius:50%}
+  #aim::after{content:"";position:absolute;inset:25px;background:#ffd23f;border-radius:50%}
+  #ammo{position:fixed;left:24px;bottom:calc(40px + env(safe-area-inset-bottom));font-size:40px;font-weight:800;text-shadow:0 2px 6px #000}
+  button{border:0;font:800 20px system-ui,sans-serif;touch-action:manipulation}
+  #fire{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));width:110px;height:110px;border-radius:50%;background:#ff4d6d;color:#fff}
+  #start{position:fixed;inset:0;background:#101a33;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;text-align:center}
+  #go{padding:18px 40px;border-radius:12px;background:#ffd23f;color:#101a33}
+  #ammo{left:calc(24px + env(safe-area-inset-left))}
+  #fire{right:calc(20px + env(safe-area-inset-right))}
+  #reload{position:fixed;right:calc(150px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:90px;height:60px;border-radius:12px;background:#ffd23f;color:#101a33}
+  #hp{position:fixed;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(60%,320px);height:22px;border:2px solid #fff;border-radius:12px;overflow:hidden;background:#0008}
+  #hpfill{height:100%;width:100%;background:#4be37a}
+</style>
+</head>
+<body>
+<video id="cam" autoplay playsinline muted></video>
+<div id="flash"></div>
+<div id="aim"></div>
+<div id="ammo">10</div>
+<button id="fire">Fire</button>
+<button id="reload">Reload</button>
+<div id="hp" role="meter" aria-label="Health"><div id="hpfill"></div></div>
+<div id="start">
+  <h1>Beam Tag</h1>
+  <p id="msg">Play somewhere private, only with people who agreed to play.</p>
+  <button id="go">Start camera</button>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let ammo = 10, reloading = false, audio;
+
+$('go').onclick = async () => {
+  try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    $('cam').srcObject = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    $('start').style.display = 'none';
+  } catch (e) {
+    $('msg').textContent = 'The camera did not start. Open this page from an https link and allow camera access.';
+  }
+};
+
+function zap() {
+  const osc = audio.createOscillator(), vol = audio.createGain(), t = audio.currentTime;
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(900, t);
+  osc.frequency.exponentialRampToValueAtTime(100, t + 0.15);
+  vol.gain.setValueAtTime(0.2, t);
+  vol.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+  osc.connect(vol).connect(audio.destination);
+  osc.start(t);
+  osc.stop(t + 0.15);
+}
+
+$('fire').onclick = () => {
+  if (reloading || ammo === 0) return;
+  ammo--;
+  $('ammo').textContent = ammo;
+  zap();
+  if (navigator.vibrate) navigator.vibrate(40);
+  $('flash').animate([{opacity:0.5},{opacity:0}], 150);
+};
+
+$('reload').onclick = () => {
+  if (reloading || ammo === 10) return;
+  reloading = true;
+  $('ammo').textContent = 'Reloading';
+  setTimeout(() => { ammo = 10; reloading = false; $('ammo').textContent = ammo; }, 1500);
+};
+</script>
+</body>
+</html>
